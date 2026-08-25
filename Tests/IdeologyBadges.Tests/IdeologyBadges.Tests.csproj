@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" InitialTargets="ValidateReferencePaths" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\..\Source\IdeologyBadges\Local.props" Condition="Exists('..\..\Source\IdeologyBadges\Local.props')" />
+
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{1E84A3E5-0C69-4D6E-A975-C5D1D8A28B43}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>IdeologyBadges.Tests</RootNamespace>
+    <AssemblyName>IdeologyBadges.Tests</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkProfile />
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(RimWorldManagedDir)' == '' and Exists('$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll') ">
+    <RimWorldManagedDir>$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Resources/Data/Managed</RimWorldManagedDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(HarmonyDir)' == '' and Exists('$(HOME)/Library/Application Support/Steam/steamapps/workshop/content/294100/2009463077/Current/Assemblies/0Harmony.dll') ">
+    <HarmonyDir>$(HOME)/Library/Application Support/Steam/steamapps/workshop/content/294100/2009463077/Current/Assemblies</HarmonyDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(RimWorldManagedDir)/Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(RimWorldManagedDir)/UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(HarmonyDir)/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Source\IdeologyBadges\IdeologyBadges.csproj">
+      <Project>{63D8D660-F45E-4EF0-B1D7-4659D11C0C13}</Project>
+      <Name>IdeologyBadges</Name>
+      <Private>true</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Target Name="ValidateReferencePaths">
+    <Error Condition="!Exists('$(RimWorldManagedDir)/Assembly-CSharp.dll')" Text="Assembly-CSharp.dll was not found. Set RimWorldManagedDir in Source/IdeologyBadges/Local.props or pass /p:RimWorldManagedDir=/path/to/Managed." />
+    <Error Condition="!Exists('$(HarmonyDir)/0Harmony.dll')" Text="0Harmony.dll was not found. Set HarmonyDir in Source/IdeologyBadges/Local.props or pass /p:HarmonyDir=/path/to/Harmony/Assemblies." />
+  </Target>
+
+  <Target Name="Test" DependsOnTargets="Build">
+    <Exec Command="RIMWORLD_MANAGED_DIR=&quot;$(RimWorldManagedDir)&quot; HARMONY_DIR=&quot;$(HarmonyDir)&quot; mono &quot;$(TargetPath)&quot;" />
+  </Target>
+
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+</Project>

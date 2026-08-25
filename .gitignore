@@ -1,0 +1,11 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.mdb
+.DS_Store
+Source/IdeologyBadges/Local.props
