@@ -3,7 +3,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-RIMWORLD_MODS_DIR=${RIMWORLD_MODS_DIR:-"$HOME/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Mods"}
+RIMWORLD_MODS_DIR=${RIMWORLD_MODS_DIR:-"$HOME/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorld.app/Mods"}
 TARGET_DIR="$RIMWORLD_MODS_DIR/IdeologyBadges"
 
 ABOUT_SOURCE="$PROJECT_ROOT/About"
@@ -21,6 +21,8 @@ require_file() {
 require_file "$ABOUT_SOURCE/About.xml"
 require_file "$ABOUT_SOURCE/Preview.png"
 require_file "$ASSEMBLIES_SOURCE/IdeologyBadges.dll"
+require_file "$PROJECT_ROOT/1.7/Assemblies/IdeologyBadges.dll"
+require_file "$PROJECT_ROOT/LoadFolders.xml"
 
 PREVIEW_BYTES=$(wc -c < "$ABOUT_SOURCE/Preview.png" | tr -d ' ')
 if [ "$PREVIEW_BYTES" -ge 1048576 ]; then
@@ -39,9 +41,14 @@ if [ -e "$TARGET_DIR" ] && [ ! -d "$TARGET_DIR" ]; then
     exit 1
 fi
 
-mkdir -p "$TARGET_DIR/About" "$TARGET_DIR/Assemblies"
+mkdir -p "$TARGET_DIR/About" "$TARGET_DIR/Assemblies" "$TARGET_DIR/1.7/Assemblies"
 
-UNEXPECTED_ENTRY=$(find "$TARGET_DIR" -mindepth 1 -maxdepth 1 ! -name About ! -name Assemblies -print -quit)
+UNEXPECTED_ENTRY=$(cd "$TARGET_DIR" && find . -mindepth 1 \( -type l -o ! \( \
+    -path './About' -o -path './About/About.xml' -o -path './About/Preview.png' -o \
+    -path './About/PublishedFileId.txt' -o -path './LoadFolders.xml' -o \
+    -path './Assemblies' -o -path './Assemblies/IdeologyBadges.dll' -o \
+    -path './LICENSE' -o -path './1.7' -o -path './1.7/Assemblies' -o -path './1.7/Assemblies/IdeologyBadges.dll' \
+    \) \) -print -quit)
 if [ -n "$UNEXPECTED_ENTRY" ]; then
     echo "Refusing to modify a staging directory containing unexpected content: $UNEXPECTED_ENTRY" >&2
     exit 1
@@ -58,8 +65,11 @@ if [ -f "$PUBLISHED_ID_TARGET" ]; then
     cp "$PUBLISHED_ID_TARGET" "$PUBLISHED_ID_SOURCE"
 fi
 
-rsync -a --delete --exclude PublishedFileId.txt "$ABOUT_SOURCE/" "$TARGET_DIR/About/"
-rsync -a --delete "$ASSEMBLIES_SOURCE/" "$TARGET_DIR/Assemblies/"
+cp "$ABOUT_SOURCE/About.xml" "$ABOUT_SOURCE/Preview.png" "$TARGET_DIR/About/"
+cp "$PROJECT_ROOT/LoadFolders.xml" "$TARGET_DIR/"
+cp "$PROJECT_ROOT/LICENSE" "$TARGET_DIR/"
+cp "$ASSEMBLIES_SOURCE/IdeologyBadges.dll" "$TARGET_DIR/Assemblies/"
+cp "$PROJECT_ROOT/1.7/Assemblies/IdeologyBadges.dll" "$TARGET_DIR/1.7/Assemblies/"
 
 if [ -f "$PUBLISHED_ID_SOURCE" ]; then
     cp "$PUBLISHED_ID_SOURCE" "$PUBLISHED_ID_TARGET"

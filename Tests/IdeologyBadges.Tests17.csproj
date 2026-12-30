@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Build17.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>IdeologyBadges.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Source/IdeologyBadges17.csproj" />
+    <Compile Include="IdeologyBadges.Tests/Program.cs" />
+  </ItemGroup>
+  <Target Name="Test" DependsOnTargets="Build">
+    <Exec Command="&quot;$(TargetDir)$(AssemblyName)&quot;" EnvironmentVariables="RIMWORLD_MANAGED_DIR=$(RimWorld17Dir);HARMONY_DIR=$(Harmony17Dir)" />
+  </Target>
+</Project>

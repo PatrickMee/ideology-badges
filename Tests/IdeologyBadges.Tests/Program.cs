@@ -61,7 +61,10 @@ namespace IdeologyBadges.Tests
             new TestCase("layout uses the upper-right corner at 100% scale", LayoutAtOneHundredPercent),
             new TestCase("layout scales badge, padding, and backing together", LayoutScalesProportionally),
             new TestCase("layout rejects malformed or undersized entries", LayoutRejectsInvalidInputs),
-            new TestCase("Harmony patch targets the verified RimWorld 1.6 draw method", HarmonyTargetContract),
+#if NET10_0_OR_GREATER
+            new TestCase("1.7 loads the matching assembly folder", VersionContract),
+#endif
+            new TestCase("Harmony patch targets the verified RimWorld draw method", HarmonyTargetContract),
             new TestCase("postfix and bootstrap annotations remain intact", PatchAndBootstrapContract),
             new TestCase("RimWorld ideology icon API contract remains available", IdeologyApiContract)
         };
@@ -143,6 +146,24 @@ namespace IdeologyBadges.Tests
                 "A non-finite entry coordinate must be rejected.");
         }
 
+#if NET10_0_OR_GREATER
+        private static void VersionContract()
+        {
+            AssertEqual("1.7", typeof(Pawn).Assembly.GetName().Version.ToString(2), "game version");
+            var about = System.Xml.Linq.XDocument.Load("../About/About.xml");
+            var folders = System.Xml.Linq.XDocument.Load("../LoadFolders.xml");
+            foreach (string version in new[] { "1.6", "1.7" })
+            {
+                AssertTrue(System.Linq.Enumerable.Any(about.Root.Element("supportedVersions").Elements("li"),
+                    item => item.Value == version), "Missing supported version " + version);
+                var folder = System.Linq.Enumerable.Single(folders.Root.Element("v" + version).Elements("li")).Value;
+                AssertEqual(version == "1.6" ? "/" : "1.7", folder, "load folder");
+                string dll = Path.Combine("..", folder.Trim('/'), "Assemblies", "IdeologyBadges.dll");
+                AssertTrue(File.Exists(dll), "Missing " + dll);
+            }
+        }
+#endif
+
         private static void HarmonyTargetContract()
         {
             HarmonyMethod patch = HarmonyMethodExtensions.GetMergedFromType(typeof(ColonistBarIdeologyBadgePatch));
@@ -157,6 +178,14 @@ namespace IdeologyBadges.Tests
             MethodInfo target = patch.declaringType.GetMethod(patch.methodName, patch.argumentTypes);
             AssertNotNull(target, "The exact target method must exist in the referenced RimWorld assembly.");
             AssertEqual(typeof(void), target.ReturnType, "target return type");
+            AssertEqual("rect", target.GetParameters()[0].Name, "Harmony rectangle binding");
+            AssertEqual("colonist", target.GetParameters()[1].Name, "Harmony pawn binding");
+#if NET10_0_OR_GREATER
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(IdeologyBadgesBootstrap).TypeHandle);
+            var patches = Harmony.GetPatchInfo(target);
+            AssertTrue(System.Linq.Enumerable.Any(patches.Postfixes,
+                patchInfo => patchInfo.owner == "patrickmee.ideologybadges"), "Badge postfix was not installed.");
+#endif
         }
 
         private static void PatchAndBootstrapContract()

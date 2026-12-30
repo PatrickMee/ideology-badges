@@ -10,7 +10,7 @@ namespace IdeologyBadges
 
         static IdeologyBadgesBootstrap()
         {
-            new Harmony(HarmonyId).PatchAll();
+            new Harmony(HarmonyId).PatchAll(typeof(IdeologyBadgesBootstrap).Assembly);
         }
     }
 }

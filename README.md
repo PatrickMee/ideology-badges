@@ -1,64 +1,47 @@
 # Ideology Badges
 
-Ideology Badges is a focused RimWorld 1.6 mod that adds each pawn's current ideology symbol to the upper-right of their portrait in the vanilla colonist bar. It reads the ideology during every draw, so conversion changes appear without cache invalidation or a restart.
+Ideology Badges is a focused RimWorld 1.6 and 1.7 mod that adds each pawn's current ideology symbol to the upper-right of their portrait in the vanilla colonist bar. It reads the ideology during every draw, so conversion changes appear without cache invalidation or a restart.
 
 ## Requirements
 
-- RimWorld 1.6
+- RimWorld 1.6 or 1.7
 - Ideology DLC
 - Harmony
 
 ## Installation
 
-Copy the `IdeologyBadges` directory into RimWorld's `Mods` directory. In the mod manager, enable Harmony, Ideology, and Ideology Badges, with Harmony and Ideology loaded before this mod.
+Subscribe on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3789641726) for the published release. To test a local build, copy About, LoadFolders.xml, Assemblies, 1.7 and LICENSE into Mods/IdeologyBadges. Select the local copy and load Harmony and Ideology before it.
 
-## Build
+## Build and test
 
-The project targets .NET Framework 4.7.2 and writes the release DLL directly to `Assemblies/`:
+For 1.7 use the .NET 10 SDK and the 1.7 edition of Harmony. From the repository root run
 
 ```sh
-xbuild Source/IdeologyBadges/IdeologyBadges.csproj /p:Configuration=Release
+dotnet build Tests/IdeologyBadges.Tests17.csproj -c Release -t:Test
 ```
 
-On a default macOS Steam installation, the project auto-detects RimWorld's `Managed` directory and Harmony's Workshop installation. Elsewhere, either pass `RimWorldManagedDir` and `HarmonyDir` as MSBuild properties or copy `Source/IdeologyBadges/Local.props.example` to the ignored `Source/IdeologyBadges/Local.props` and set both paths there. `RimWorldManagedDir` must contain `Assembly-CSharp.dll`; `HarmonyDir` must contain `0Harmony.dll`. Game and framework DLLs are referenced in place and are not copied into this repository.
+This builds the mod into `1.7/Assemblies` and runs the tests, including live Harmony registration against the installed game assembly. For a build alone use `dotnet build Source/IdeologyBadges17.csproj -c Release`. The default macOS Steam paths are in Build17.props. Override RimWorld17Dir (containing Assembly-CSharp.dll and UnityStubs.dll) and Harmony17Dir (containing 0Harmony.dll) in Source/IdeologyBadges/Local.props or with -p properties.
 
-Mono's deprecated `xbuild` may report a generic toolset warning for the 4.7.2 target even when it correctly selects Mono's `4.7.2-api` references. The compiler output should still contain no source warnings or errors; current MSBuild installations do not emit that legacy `xbuild` warning.
+LoadFolders.xml selects only the root for 1.6 and only the 1.7 folder for 1.7. The existing 1.6 DLL stays in Assemblies. To rebuild it separately with Mono, set RimWorldManagedDir and HarmonyDir to the 1.6 Managed and Harmony 1.6/Assemblies folders in Local.props using Local.props.example. Run `xbuild Tests/IdeologyBadges.Tests/IdeologyBadges.Tests.csproj /t:Test /p:Configuration=Release`.
 
 ## Automated tests
-
-The repository includes a dependency-free executable test harness. The `Test` target builds both the production DLL and the tests, resolves the installed game assemblies without loading RimWorld's bundled runtime libraries, runs every test, and returns a nonzero exit code on failure:
-
-```sh
-xbuild Tests/IdeologyBadges.Tests/IdeologyBadges.Tests.csproj /t:Test /p:Configuration=Release
-```
-
-The automated tests cover:
 
 - exact upper-right badge and backing rectangles at normal scale
 - proportional badge layout at a larger colonist-bar scale
 - safe rejection of zero, non-finite, and undersized UI inputs
 - the exact `ColonistBarColonistDrawer.DrawColonist(Rect, Pawn, Map, bool, bool)` Harmony target
 - the postfix, startup annotation, and unique Harmony ID contracts
-- the installed RimWorld 1.6 `Pawn.Ideo`, `Ideo.Icon`, `Ideo.Color`, and `Ideo.DrawIcon(Rect)` API contracts
+- the installed game's `Pawn.Ideo`, `Ideo.Icon`, `Ideo.Color`, and `Ideo.DrawIcon(Rect)` API contracts
 
 For a TDD-style loop, add or change a test in `Tests/IdeologyBadges.Tests/Program.cs`, run the target to observe the failure, implement the smallest production change, and rerun until green. No NuGet download or external test framework is required.
 
 ## Steam Workshop publishing
 
-Do not upload the development repository itself: RimWorld passes the complete selected mod root to Steam, which would include `Source/`, `Tests/`, and `.git`. Instead, build and stage a clean local copy containing only `About/` and `Assemblies/`:
+After the tests pass, run `./tools/stage-mod.sh` to copy the release files into RimWorld.app/Mods/IdeologyBadges. Set RIMWORLD_MODS_DIR for a different installation. Restart the game and test the local copy. Keep About/PublishedFileId.txt (3789641726) when updating the existing Workshop listing. Staging does not publish anything.
 
-```sh
-xbuild Tests/IdeologyBadges.Tests/IdeologyBadges.Tests.csproj /t:Test /p:Configuration=Release
-./tools/stage-mod.sh
-```
+## Verified RimWorld API and implementation
 
-The staging script defaults to the macOS Steam installation. On another installation, set `RIMWORLD_MODS_DIR` to RimWorld's local `Mods` directory. It validates the required DLL and sub-1 MiB preview, refuses unexpected target content, and preserves `About/PublishedFileId.txt` after Steam creates it.
-
-For the first upload, launch RimWorld through Steam, enable development mode, open **Mods**, select **Ideology Badges**, and choose **Advanced → Upload on Steam**. After the upload, run `./tools/stage-mod.sh` once more to copy the generated Workshop ID back into the source repository. Keep that file: subsequent uploads with the same ID update the existing Workshop item instead of creating another one.
-
-## Verified RimWorld 1.6 API and implementation
-
-Inspection used the installed `Assembly-CSharp.dll` version `1.6.9676.17924` and its IL metadata.
+The 1.6 and 1.7 builds share the same drawing code. RimWorld 1.7.5041 uses UnityStubs and .NET 10.
 
 - `RimWorld.ColonistBar.ColonistBarOnGUI()` creates the scaled entry rectangle and delegates each pawn entry to `RimWorld.ColonistBarColonistDrawer.DrawColonist(Rect, Pawn, Map, bool, bool)`.
 - `DrawColonist` renders the portrait, lower-left activity/role/faction icons, selection/death overlays, and the bottom pawn label. A postfix on this public per-pawn method provides both the pawn and entry rectangle without replacing vanilla rendering.
@@ -69,7 +52,7 @@ The upper-right avoids vanilla's lower-left status icon row and bottom pawn labe
 
 ## Validation status
 
-The release DLL and automated test executable were compiled against the installed RimWorld 1.6 and Harmony assemblies. All automated layout and API-contract tests pass. XML parsing and assembly-reference inspection also pass. RimWorld was not launched for interactive visual testing in this remote session, so the in-game checks below remain required; an external runner cannot prove Unity rendering order, visual appearance, or colonist-bar interaction behavior.
+The 1.7 quick test initialized a new game with Harmony, Core, Ideology and Ideology Badges. Visual placement, conversions and interactions still need in-game confirmation.
 
 ## Manual test checklist
 
